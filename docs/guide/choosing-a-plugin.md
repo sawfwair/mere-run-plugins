@@ -11,6 +11,9 @@ complete workflow.
 | Search mixed files on a shared drive | [Archive Tools](/plugins/archive-tools) | Uses read-only traversal, sensitive-data reduction, retention policies, and local hybrid search |
 | Rotoscope, key, track, relight, restore, extend, or reconstruct a shot | [VFX Tools](/plugins/vfx-tools) | Produces shot-oriented workflows and verified handoff artifacts |
 | Remove the background from a still image | [Image Tools](/plugins/image-tools) | Provides a focused SAM 3.1 knockout and matte-cleanup workflow |
+| Operate one macOS app window with a local vision model | [Computer Use](/plugins/computer-use) | Grounds each action in a fresh screenshot and accessibility snapshot |
+| Hand off a bounded chat or agent task to a signed-in frontier CLI | [Frontier Handoff](/plugins/frontier-handoff) | Records a plan, a private result, and a request-bound receipt |
+| Search the web through a local instance | [SearXNG Search](/plugins/searxng-search) | Installs SearXNG in Docker, returns JSON results, and can store a local search receipt |
 | Build shot, character, voice, set, or delivery kits | [Animatic Tools](/plugins/animatic-tools) | Produces artifact bundles for animatic workflows |
 | Develop and produce a governed short film | [Film Studio](/plugins/film-tools) | Separates proposals, approvals, local media generation, review, and delivery |
 | Perform with a local generative music model | [Perform](/plugins/perform) | Adds MIDI control, a stage interface, event logs, and audio capture |
@@ -45,6 +48,8 @@ additional boundary:
 - ShotGrid Tools writes to Autodesk Flow Production Tracking.
 - RunPod Runner creates resources in the user's RunPod account.
 - Terminal-Bench uses the Docker context that you select.
+- Frontier Handoff submits task context through the Claude Code or Codex account that you select.
+- SearXNG Search runs a local container; SearXNG sends queries to its configured web search engines.
 
 Before you start a paid or remote workflow, read [Provider
 safety](/operations/provider-safety).

@@ -12,6 +12,9 @@ plugins, recipes, and downstream automation.
 | [`terminal-bench-recipe.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/terminal-bench-recipe.v1.schema.json) | Pinned Terminal-Bench comparison recipe |
 | [`terminal-bench-report.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/terminal-bench-report.v1.schema.json) | Matched Terminal-Bench results and pairwise outcomes |
 | [`run-manifest.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/run-manifest.v1.schema.json) | Durable execution state |
+| [`frontier-handoff-request.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/frontier-handoff-request.v1.schema.json) | Generic chat or agent request to a user-authenticated CLI |
+| [`frontier-handoff-run.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/frontier-handoff-run.v1.schema.json) | Durable frontier handoff plan and status |
+| [`frontier-handoff-result.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/frontier-handoff-result.v1.schema.json) | Local response and provenance receipt |
 | [`artifact-bundle.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/artifact-bundle.v1.schema.json) | Fetched result inventory |
 | [`plugin-bundle.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/plugin-bundle.v1.schema.json) | Installable signed-plugin bundle |
 | [`plugin-bundle-envelope.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/plugin-bundle-envelope.v1.schema.json) | Signed publisher statement for a plugin bundle |
@@ -30,7 +33,10 @@ plugins, recipes, and downstream automation.
 | [`film-captions.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/film-captions.v1.schema.json) | Source-bound SRT and WebVTT dialogue captions |
 | [`film-human-review.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/film-human-review.v1.schema.json) | Explicit decision bound to an exact cut and review evidence set |
 | [`film-delivery.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/film-delivery.v1.schema.json) | Checksum-backed master, captions, marketing stills, review package, and provenance handoff |
+| [`film-retake.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/film-retake.v1.schema.json) | Hash-bound native LTX retake candidate, source shot, and editable frame interval |
 | [`film-animatic-handoff.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/film-animatic-handoff.v1.schema.json) | Verified cast, locations, shot timing, deterministic seeds, and media for native Animatic import |
+| [`world-handoff.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/world-handoff.v1.schema.json) | Portable World camera path, hashed media, and continuation frame |
+| [`text-lora-workflow.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/text-lora-workflow.v1.schema.json) | File pins and receipts for dataset preparation, native training, and paired behavior evaluation |
 | [`workflow-graph.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/workflow-graph.v1.schema.json) | Portable executable graph |
 | [`graph-node-provider.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/graph-node-provider.v1.schema.json) | Typed provider node catalog |
 | [`graph-node-invocation.v1.schema.json`](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/graph-node-invocation.v1.schema.json) | Confined graph-node request |
