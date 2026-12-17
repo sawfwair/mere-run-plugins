@@ -4,6 +4,9 @@ This guide is for teams that need to search years of mixed files on a shared
 drive. `mere-archive-tools` builds a local SQLite index without modifying the
 source files or uploading them to a hosted service.
 
+Use `research` to collect public web pages with SearXNG and Firecrawl and
+index the saved sources locally.
+
 The plugin is an adaptable indexing tool, not a document-management product.
 Your organization owns authentication, authorization, retention, encryption,
 backup, and sharing policy.
@@ -26,8 +29,9 @@ also use these local `mere.run` commands:
 - `mere.run vision ocr`
 - `mere.run vision embed`
 
-`doctor` checks each command, SQLite full-text search, and AnyDoc. The plugin
-doesn't use credentials or create paid resources.
+`doctor` checks each command, SQLite full-text search, and AnyDoc. Local
+indexing and search use no credentials. Web research uses the services you
+configure for SearXNG and Firecrawl.
 
 Python 3.10 or later is required only when contributors run the package
 directly from source.
@@ -51,6 +55,51 @@ sensitive relationships.
 
 In `full-content`, *full* means the complete PII-reduced derivative. The plugin
 never stores the original binary or unreduced extracted text in the index.
+
+## Collect and index web research
+
+Install the SearXNG and Firecrawl plugins and start their services. See
+[SearXNG setup](/plugins/searxng-search#install-a-local-instance) and
+[Firecrawl Local setup](/plugins/firecrawl-local#install-the-adapter-and-start-firecrawl).
+To index the collection, install the
+`text-anonymize-privacy-filter` and `vision-embed-qwen3-vl-2b` models.
+
+```bash
+mere.run plugin run mere-archive-tools -- research \
+  --query "municipal flood map methodology" --output-dir ./flood-research --limit 8
+```
+
+SearXNG sends the query to its configured search engines. Firecrawl fetches
+the selected public URLs. Archive Tools deduplicates equivalent URLs and
+identical page text. With a Firecrawl adapter that supports `--full`, it
+preserves the complete Markdown returned by Firecrawl in each snapshot.
+An older adapter can return a truncated snapshot. The collection contains
+these files.
+
+- `collection/sources/` contains the Markdown snapshots.
+- `collection/sources.json` maps citation IDs to requested URLs, final URLs,
+  known URL aliases, snapshot paths, and content hashes. It also records
+  truncated snapshots and skipped results.
+- `collection/citations.md` lists source links using the same citation IDs.
+- `index/archive.sqlite3` contains the local reduced-content search index.
+- `run.json` records the settings, status, and paths to the collection and index.
+
+The run directory is owner-only. Page snapshots can contain unredacted text.
+Review them before sharing. The archive index uses the safe-content tier and
+reduces PII before it saves derived content.
+
+Add `--dry-run` to write the plan without contacting either service. Add
+`--collection-only` to save the sources and citations without building an
+index. To continue an interrupted run or retry indexing, use `resume`.
+An existing collection is reused.
+
+```bash
+mere.run plugin run mere-archive-tools -- resume ./flood-research/run.json
+mere.run plugin run mere-archive-tools -- search \
+  --database ./flood-research/index/archive.sqlite3 --query "methodology"
+```
+
+Match a search result’s file name to its citation ID in `sources.json`.
 
 ## Build an index
 
@@ -84,7 +133,8 @@ The plugin processes each unique file in this order:
 
 1. It reads the source file and computes a SHA-256 fingerprint.
 2. It extracts document text or creates image captions and OCR in temporary storage.
-3. It reduces PII with `mere.run text anonymize`.
+3. It reduces PII with `mere.run text anonymize`, followed by deterministic
+   email and phone matching.
 4. It chunks and embeds only the PII-reduced text.
 5. It stores data according to the selected tier.
 6. It discards temporary unreduced derivatives.
@@ -130,6 +180,79 @@ matching content record.
 
 The source drive must remain mounted to open results. The `available` field in
 each path record reports whether the source file is present during the search.
+
+## Investigate a compound question
+
+Use the investigator when one question requires evidence from several files.
+The command uses Pi to refine archive searches and assemble source-linked
+claims. It doesn't replace the index or guarantee complete retrieval.
+
+Install Pi and the default local model before the first investigation:
+
+```bash
+mere.run agent onboard --install-pi
+mere.run model pull text-chat-bonsai-27b-2bit
+```
+
+To investigate the Freezer 3 repair, run the following command:
+
+```bash
+mere-archive-tools investigate \
+  --database ./archive.sqlite3 \
+  --question "Was the Freezer 3 repair covered by warranty, and when does that warranty expire?"
+```
+
+The command performs these actions:
+
+1. It reduces PII in the question.
+2. It starts a temporary loopback `mere.run` server with the 2-bit Bonsai
+   model.
+3. It gives Pi only the `archive_search` tool. Pi can't read arbitrary files,
+   run shell commands, or change the archive.
+4. It permits up to four searches with five results per search.
+5. It checks the claim structure and requires citations to match returned paths.
+6. It stops the temporary server and returns structured JSON.
+
+Before each search, the launcher checks current machine admission capacity,
+queued work, and memory pressure. It keeps the chat server resident when a
+search can run. When capacity is constrained, it stops its own server, runs
+the search, and restarts the server before Pi continues. The runtime's admission
+and memory guards remain active.
+
+The result includes the reduced question, the model ID, the authoritative
+search trace, supported or unresolved claims, and the enforced limits. The
+validator rejects fabricated citation paths. It doesn't determine whether a
+snippet entails a claim or whether conflicting or missing records exist.
+Review the cited evidence before relying on the answer.
+
+To change the investigation budget, use `--max-searches` and `--top`. The
+launcher accepts at most eight searches and 10 results per search. The default
+model is `text-chat-bonsai-27b-2bit`; pass `--model` and `--engine` together to
+use another installed tool-capable model.
+
+The default context contains 16,384 tokens. The first search must start within
+60 seconds of Pi startup, and each search has a 60-second deadline. The entire
+Pi loop, including one contract-repair retry, has a 300-second deadline. Use
+`--first-search-timeout`, `--search-timeout`, and `--pi-timeout` to change these
+limits. Server preflight and each startup have a separate `--server-timeout`
+limit, with restarts also bounded by the remaining Pi deadline.
+
+Use `--diagnostics ./investigation-metrics.json` to save timing events and
+sampled peak process-tree memory, including on failure. Diagnostics omit the
+question, search terms, archive text, citations, and hidden reasoning. Successful
+JSON results include the same metrics. RSS measurements include the launcher,
+Pi, and its inference processes; they exclude other applications and macOS.
+`missedMemorySamples` counts failed RSS observations without aborting inference.
+
+The result follows the
+[Archive Investigation contract](https://github.com/sawfwair/mere-run-plugins/blob/main/contracts/archive-investigation.v1.schema.json).
+See the [illustrative result](https://github.com/sawfwair/mere-run-plugins/blob/main/examples/archive/investigation.result.json)
+and [acceptance report](https://github.com/sawfwair/mere-run-plugins/blob/main/packages/mere-archive-tools/ACCEPTANCE.md)
+for the output shape and measured validation limits.
+
+The launcher cleans up its process groups on completion, errors, timeouts,
+Ctrl-C, and `SIGTERM`. It reads the index through a read-only connection and
+rejects output paths inside the source tree.
 
 ## Resume and inspect indexing
 
@@ -268,8 +391,30 @@ mere-archive-tools benchmark evaluate \
 This phase moves the duplicate, edits the Calgary record, removes a legacy log,
 and adds a Bridgewater crane inspection. The evaluator detects the phase from
 the complete source path and SHA-256 set. It then checks that the old paths are
-gone, the new paths are indexed, and the duplicate still shares one content
+gone, the added paths are indexed, and the duplicate still shares one content
 record.
+
+### Test connected business questions
+
+The Harbourline benchmark models a fictional regional cold-storage company. Its
+58 files connect maintenance, safety, procurement, compliance, finance, and
+capital-planning records across six facilities. Unlike the smaller gauntlet,
+its 30 questions can require several related files to answer one operational
+question.
+
+Generate the fictional archive:
+
+```bash
+mere-archive-tools benchmark prepare \
+  --dataset harbourline-operations-archive \
+  --output-dir ./harbourline-benchmark
+```
+
+The collection includes two duplicate groups, two fictional PII canaries,
+eight image fixtures, and 14 supported formats. Example questions cover an
+urgent freezer repair, a fire-door closeout, a stormwater cleanout decision,
+solar performance, generator readiness, a warehouse lease, a network change,
+and a capital-replacement case.
 
 ## Test with public datasets
 

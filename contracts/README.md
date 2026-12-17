@@ -14,7 +14,22 @@ companion plugins.
   results and pairwise task outcomes.
 - `run-manifest.v1.schema.json`: durable execution record written before remote
   resources are created.
+- `frontier-handoff-request.v1.schema.json`: neutral chat or agent request for a
+  user-authenticated CLI.
+- `frontier-handoff-run.v1.schema.json`: plan and status record for one frontier
+  handoff.
+- `frontier-handoff-result.v1.schema.json`: local response and provenance
+  receipt returned by a frontier handoff.
 - `artifact-bundle.v1.schema.json`: fetched result bundle inventory.
+- `plugin-bundle.v1.schema.json`: installable signed-plugin bundle.
+- `plugin-bundle-envelope.v1.schema.json`: signed publisher statement for a
+  plugin bundle.
+- `archive-benchmark.v1.schema.json`: archive benchmark cases, judgments, and
+  change scenarios.
+- `archive-benchmark-report.v1.schema.json`: archive benchmark metrics and
+  evaluation results.
+- `archive-investigation.v1.schema.json`: bounded investigation results, citation
+  paths, unresolved claims, and optional timing and memory observations.
 - `film-brief.v1.schema.json`: user-confirmed story, audience, creative, and
   delivery requirements held at the first approval gate.
 - `film-department-result.v1.schema.json`: read-only Pi department proposal
@@ -65,7 +80,7 @@ companion plugins.
   positions, groups, notes, saved selections, and viewport state stored
   separately from executable graphs.
 
-Contracts should remain language-neutral. Provider-specific behavior belongs in
+Contracts must remain language-neutral. Provider-specific behavior belongs in
 plugin code and docs, not in the schemas.
 
 Document Tools reuses the open `plugin-run.v1` extension fields for AnyDoc;

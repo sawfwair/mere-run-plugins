@@ -13,7 +13,7 @@ PYTHON="$CHECK_TMP/venv/bin/python"
 "$PYTHON" -m pip install -q --disable-pip-version-check --upgrade pip
 "$PYTHON" -m pip install -q --disable-pip-version-check -r requirements-dev.txt
 
-export PYTHONPATH="$ROOT/packages/mere-archive-tools/src:$ROOT/packages/mere-runpod/src:$ROOT/packages/mere-terminal-bench/src:$ROOT/packages/mere-image-tools/src:$ROOT/packages/mere-face-tools/src:$ROOT/packages/mere-film-tools/src:$ROOT/packages/mere-workflow-tools/src:$ROOT/packages/mere-geo-tools/src:$ROOT/packages/mere-animatic-tools/src:$ROOT/packages/mere-shotgrid-tools/src:$ROOT/packages/mere-perform/src:$ROOT/packages/mere-vfx-tools/src"
+export PYTHONPATH="$ROOT/packages/mere-firecrawl-local/src:$ROOT/packages/mere-searxng-search/src:$ROOT/packages/mere-frontier-handoff/src:$ROOT/packages/mere-computer-use/src:$ROOT/packages/mere-archive-tools/src:$ROOT/packages/mere-runpod/src:$ROOT/packages/mere-terminal-bench/src:$ROOT/packages/mere-image-tools/src:$ROOT/packages/mere-face-tools/src:$ROOT/packages/mere-film-tools/src:$ROOT/packages/mere-workflow-tools/src:$ROOT/packages/mere-geo-tools/src:$ROOT/packages/mere-animatic-tools/src:$ROOT/packages/mere-shotgrid-tools/src:$ROOT/packages/mere-perform/src:$ROOT/packages/mere-vfx-tools/src"
 
 "$PYTHON" -m ruff check .
 "$PYTHON" -m mypy
@@ -29,9 +29,13 @@ if rg -n 'ignore_errors\s*=\s*true' pyproject.toml; then
   echo "Whole-module mypy exemptions are forbidden." >&2
   exit 1
 fi
-"$PYTHON" -m compileall -q packages/mere-archive-tools/src packages/mere-runpod/src packages/mere-terminal-bench/src packages/mere-image-tools/src packages/mere-face-tools/src packages/mere-film-tools/src packages/mere-workflow-tools/src packages/mere-geo-tools/src packages/mere-animatic-tools/src packages/mere-shotgrid-tools/src packages/mere-perform/src packages/mere-vfx-tools/src scripts
+"$PYTHON" -m compileall -q packages/mere-firecrawl-local/src packages/mere-searxng-search/src packages/mere-frontier-handoff/src packages/mere-computer-use/src packages/mere-archive-tools/src packages/mere-runpod/src packages/mere-terminal-bench/src packages/mere-image-tools/src packages/mere-face-tools/src packages/mere-film-tools/src packages/mere-workflow-tools/src packages/mere-geo-tools/src packages/mere-animatic-tools/src packages/mere-shotgrid-tools/src packages/mere-perform/src packages/mere-vfx-tools/src scripts
 "$PYTHON" -m coverage erase
-"$PYTHON" -m coverage run -m unittest discover -s packages/mere-archive-tools/tests
+"$PYTHON" -m coverage run -m unittest discover -s packages/mere-firecrawl-local/tests
+"$PYTHON" -m coverage run --append -m unittest discover -s packages/mere-searxng-search/tests
+"$PYTHON" -m coverage run --append -m unittest discover -s packages/mere-frontier-handoff/tests
+"$PYTHON" -m coverage run --append -m unittest discover -s packages/mere-computer-use/tests
+"$PYTHON" -m coverage run --append -m unittest discover -s packages/mere-archive-tools/tests
 "$PYTHON" -m coverage run --append -m unittest discover -s packages/mere-runpod/tests
 "$PYTHON" -m coverage run --append -m unittest discover -s packages/mere-terminal-bench/tests
 "$PYTHON" -m coverage run --append -m unittest discover -s packages/mere-image-tools/tests
@@ -44,11 +48,27 @@ fi
 "$PYTHON" -m coverage run --append -m unittest discover -s packages/mere-perform/tests
 "$PYTHON" -m coverage run --append -m unittest discover -s packages/mere-vfx-tools/tests
 "$PYTHON" -m coverage report
+"$PYTHON" -m unittest discover -s benchmarks/ate-v0 -p 'test_*.py'
+"$PYTHON" -m unittest discover -s benchmarks/computer-use-v0 -p 'test_*.py'
 "$PYTHON" scripts/check_structure.py
 "$PYTHON" scripts/validate_repo.py
 "$PYTHON" scripts/check_plugin_bundles.py
 
 unset PYTHONPATH
+"$PYTHON" -m pip install -q --disable-pip-version-check ./packages/mere-firecrawl-local
+"$CHECK_TMP/venv/bin/mere-firecrawl-local" manifest --json >/dev/null
+test -f "$("$CHECK_TMP/venv/bin/mere-firecrawl-local" pi-extension)"
+"$PYTHON" -m pip install -q --disable-pip-version-check ./packages/mere-searxng-search
+test -f "$("$CHECK_TMP/venv/bin/mere-web-search" pi-extension)"
+for search_command in mere-web-search mere-searxng-search; do
+  "$CHECK_TMP/venv/bin/$search_command" manifest --json | "$PYTHON" -c \
+    'import json, sys; assert json.load(sys.stdin)["executable"] == sys.argv[1]' "$search_command"
+done
+"$PYTHON" -m pip install -q --disable-pip-version-check ./packages/mere-frontier-handoff
+"$CHECK_TMP/venv/bin/mere-frontier-handoff" manifest --json >/dev/null
+"$PYTHON" -m pip install -q --disable-pip-version-check ./packages/mere-computer-use
+"$CHECK_TMP/venv/bin/mere-computer-use" manifest --json >/dev/null
+"$PYTHON" -c 'from mere_computer_use.cli import pi_extensions; assert all(path.is_file() for path in pi_extensions())'
 "$PYTHON" -m pip install -q --disable-pip-version-check ./packages/mere-archive-tools
 "$PYTHON" -m pip install -q --disable-pip-version-check ./packages/mere-runpod
 if "$PYTHON" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'; then
@@ -91,6 +111,13 @@ if (
     or archive_installed_notices.read_bytes() != archive_source_notices.read_bytes()
 ):
     raise SystemExit("installed Archive Tools package omitted or changed third-party notices")
+
+archive_pi = pathlib.Path("packages/mere-archive-tools/src/mere_archive_tools/resources/pi")
+for source in archive_pi.rglob("*"):
+    if source.is_file():
+        installed = resources.files("mere_archive_tools").joinpath("resources/pi", source.relative_to(archive_pi).as_posix())
+        if not installed.is_file() or installed.read_bytes() != source.read_bytes():
+            raise SystemExit("installed Archive Tools package omitted or changed a Pi resource")
 
 source_notices = pathlib.Path("packages/mere-workflow-tools/src/mere_workflow_tools/THIRD_PARTY_NOTICES.txt")
 installed_notices = resources.files("mere_workflow_tools").joinpath("THIRD_PARTY_NOTICES.txt")
@@ -453,6 +480,7 @@ for executable in [
     "mere-media-scrub",
     "mere-dataset-tools",
     "mere-transcript-tools",
+    "mere-audio-post",
     "mere-image-compose",
     "mere-batch-runner",
 ]:
@@ -480,6 +508,38 @@ result = subprocess.run(
 )
 if '"status": "passed"' not in result.stdout or '"dataset.prepare"' not in result.stdout:
     raise SystemExit("installed graph provider conformance smoke failed")
+
+from PIL import Image
+
+image_cli = pathlib.Path(sys.executable).with_name("mere-image-compose")
+source_image = root / "source.png"
+overlay_image = root / "overlay.png"
+mask_image = root / "mask.png"
+Image.new("RGB", (5, 5), (100, 120, 140)).save(source_image)
+Image.new("RGBA", (2, 2), (255, 0, 0, 255)).save(overlay_image)
+mask = Image.new("L", (5, 5), 0)
+mask.putpixel((2, 2), 255)
+mask.save(mask_image)
+for kind, arguments in [
+    ("image.crop", {"source": str(source_image), "left": 1, "top": 1, "width": 2, "height": 3}),
+    ("image.mask", {"source": str(source_image), "mask": str(mask_image)}),
+    ("image.composite", {"base": str(source_image), "overlay": str(overlay_image)}),
+    ("image.inpaint", {"source": str(source_image), "mask": str(mask_image)}),
+]:
+    fixture = {"contract_version": "mere.run/plugin-graph-invocation.v1",
+               "job_id": "b8d28f0b-2e31-4fde-9199-6fd1ec7df29e", "node_id": "finish",
+               "kind": kind, "arguments": arguments,
+               "outputs": {"image": {"type": "asset", "path": "artifacts/finished.png"}}}
+    fixture_path = root / f"{kind}.invocation.json"
+    fixture_path.write_text(json.dumps(fixture))
+    result = subprocess.run(
+        [str(conformance_cli), "--provider", str(image_cli), "--invocation", str(fixture_path),
+         "--run-dir", str(root / kind), "--execute", "--json"],
+        cwd=root, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
+    )
+    receipt = json.loads(result.stdout)
+    if receipt["status"] != "passed" or not receipt["fixture"]["executed"]:
+        raise SystemExit(f"installed image graph execution conformance failed: {kind}")
 
 if sys.version_info >= (3, 10):
     from unittest.mock import patch

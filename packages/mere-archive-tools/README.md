@@ -2,7 +2,8 @@
 
 Build a local, searchable index from a read-only shared drive. The plugin
 converts documents with AnyDoc, captions and reads text from images with
-`mere.run`, reduces personally identifiable information (PII), and stores
+`mere.run`, reduces personally identifiable information (PII) with the local
+classifier plus deterministic email and phone matching, and stores
 shared text and image embeddings in SQLite.
 
 Install the distributable plugin bundle with mere.run. The bundle includes its
@@ -34,6 +35,30 @@ mere-archive-tools search \
   --query "Halifax installation photos"
 ```
 
+For a question that requires evidence from multiple files, run the bounded
+local investigator:
+
+```bash
+mere-archive-tools investigate \
+  --database ./archive.sqlite3 \
+  --question "Was the Freezer 3 repair covered by warranty, and when does that warranty expire?"
+```
+
+The command starts a temporary loopback `mere.run` server with the 2-bit
+Bonsai model. Pi can call only the archive search tool, up to four times across
+both attempts. The launcher checks current inference admission capacity before
+each search and releases its server when capacity is constrained. It stops owned
+processes on completion, interruption, or timeout. The result separates supported
+claims from unresolved claims and cites only returned paths. Citation validation
+checks path membership; review the snippets to assess factual support.
+
+Use `--diagnostics ./investigation-metrics.json` to record content-free timing
+and sampled process-tree memory. The default first-search and tool deadlines
+are 60 seconds; the Pi loop has 300 seconds and a 16,384-token context.
+The 2-bit default passed the compound Harbourline acceptance case. The 1-bit
+comparison failed evidence acceptance. See [the acceptance report](ACCEPTANCE.md)
+for observations on the 128 GiB test host and the untested 16 GB target.
+
 Create a fictional mixed-file benchmark before you point the plugin at a real
 shared drive:
 
@@ -57,6 +82,11 @@ Krea 2 Turbo. Their exact prompts, seeds, settings, and hashes are included in
 the benchmark provenance. Use `benchmark mutate` to apply a controlled rename,
 edit, deletion, and addition. Then reindex the same database to test
 incremental behavior.
+
+For a connected business scenario, pass `--dataset
+harbourline-operations-archive`. That benchmark creates 58 fictional records
+for a regional cold-storage operator and 30 questions that connect maintenance,
+safety, procurement, compliance, finance, and capital-planning evidence.
 
 Image indexing defaults to PII-reduced captions and OCR. Pass `--image-index
 visual` to add embeddings of source pixels. Visual embeddings can preserve

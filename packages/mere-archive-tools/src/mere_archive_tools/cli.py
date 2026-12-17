@@ -8,13 +8,15 @@ import math
 import os
 import pathlib
 import re
+import shlex
+import shutil
 import sqlite3
 import sys
 from collections import Counter
 from typing import cast
 
-from . import __version__, benchmark, database, extractors
-from .runtime import InferenceError, MereRunClient, split_command
+from . import __version__, benchmark, database, extractors, pi_harness, research
+from .runtime import InferenceError, MereRunClient, as_list, split_command
 
 PLUGIN_NAME = "mere-archive-tools"
 DEFAULT_MERE_RUN = "mere.run"
@@ -181,6 +183,8 @@ def plugin_manifest() -> JsonMap:
         ("cleanup", "Record cleanup without changing the source or deleting the index."),
         ("index", "Plan and run a resumable shared-drive index."),
         ("search", "Search the archive with a PII-reduced text query."),
+        ("investigate", "Answer a compound archive question with bounded, source-linked searches."),
+        ("research", "Collect cited web sources and prepare a local search index."),
         ("stats", "Report index coverage and retention settings."),
         ("benchmark", "Prepare, mutate, and evaluate archive benchmark datasets."),
     ]
@@ -189,7 +193,7 @@ def plugin_manifest() -> JsonMap:
         "name": PLUGIN_NAME,
         "version": __version__,
         "executable": PLUGIN_NAME,
-        "description": "Build and search a local PII-reduced shared-drive index without modifying source files.",
+        "description": "Collect cited web sources or build and search a local PII-reduced shared-drive index.",
         "homepage": "https://github.com/sawfwair/mere-run-plugins/tree/main/packages/mere-archive-tools",
         "commands": [
             {"name": name, "description": description, "stdout": "json"}
@@ -205,13 +209,16 @@ def plugin_manifest() -> JsonMap:
             "multimodal-embeddings",
             "semantic-search",
             "full-text-search",
+            "bounded-investigation",
+            "pi-agent",
             "sqlite",
             "deduplication",
             "archive-benchmark",
+            "web-research",
         ],
         "stdout": {"machineReadableByDefault": True, "diagnostics": "stderr"},
         "security": {
-            "usesUserCredentials": False,
+            "usesUserCredentials": True,
             "storesSecrets": False,
             "createsPaidResources": False,
             "cleanupDefault": "none",
@@ -625,7 +632,7 @@ def command_run(args: argparse.Namespace) -> int:
     if args.dry_run:
         print_json(manifest)
         return 0
-    print_json(execute_index(args.run_manifest, manifest))
+    print_json(execute_run(args.run_manifest, manifest))
     return 0
 
 
@@ -634,7 +641,7 @@ def command_resume(args: argparse.Namespace) -> int:
     if args.inspect_only or manifest.get("status") == "succeeded":
         print_json(manifest)
         return 0
-    print_json(execute_index(args.run_manifest, manifest))
+    print_json(execute_run(args.run_manifest, manifest))
     return 0
 
 
@@ -666,6 +673,127 @@ def command_index(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_research(args: argparse.Namespace) -> int:
+    query = args.query.strip()
+    research.validate_query(query, args.limit)
+    root = args.output_dir
+    try:
+        root.mkdir(mode=0o700, parents=True)
+    except FileExistsError:
+        raise PluginError("Choose a fresh research directory or resume its run.json.", 2) from None
+    manifest_path = root / "run.json"
+    command = [
+        PLUGIN_NAME, "research", f"--query={query}", "--output-dir", str(root), "--limit", str(args.limit),
+        "--mere-run-command", args.mere_run_command,
+    ]
+    if args.collection_only:
+        command.append("--collection-only")
+    created = now_iso()
+    manifest: JsonMap = {
+        "contractVersion": "mere.run/plugin-run.v1",
+        "runId": default_run_id().replace("archive-index-", "archive-research-", 1),
+        "plugin": {"name": PLUGIN_NAME, "version": __version__},
+        "recipe": {"id": "web-research", "family": "local-archive-search"},
+        "status": "planned",
+        "createdAt": created,
+        "updatedAt": created,
+        "dataset": {"path": str(root / "collection" / "sources"), "pairCount": args.limit},
+        "command": command,
+        "tool": {"name": "research", "backend": "searxng+firecrawl+sqlite"},
+        "settings": {
+            "query": query, "limit": args.limit, "mereRunCommand": args.mere_run_command,
+            "collectionOnly": args.collection_only,
+        },
+        "privacy": {"sourceSnapshots": "raw-markdown", "indexTier": "safe-content"},
+        "artifacts": {},
+        "cleanup": {"default": "none", "status": "not-started"},
+    }
+    research.write_private_json(manifest_path, manifest)
+    print_json(manifest if args.dry_run else execute_run(manifest_path, manifest))
+    return 0
+
+
+def execute_run(manifest_path: pathlib.Path, manifest: JsonMap) -> JsonMap:
+    if as_map(manifest.get("recipe"), "recipe").get("id") != "web-research":
+        return execute_index(manifest_path, manifest)
+    with research.run_lock(manifest_path.parent):
+        current = load_manifest(manifest_path)
+        if current.get("status") == "succeeded":
+            return current
+        return execute_research(manifest_path, current)
+
+
+def execute_research(manifest_path: pathlib.Path, manifest: JsonMap) -> JsonMap:
+    root = manifest_path.parent
+    options = as_map(manifest["settings"], "research settings")
+    query, limit = str(options["query"]), as_int(options["limit"], "research limit")
+    runtime = str(options["mereRunCommand"])
+    research.validate_query(query, limit)
+    collection_only = options["collectionOnly"]
+    if not isinstance(collection_only, bool):
+        raise PluginError("The research plan has an invalid collection mode.", 2)
+    manifest["status"] = "running"
+    manifest["updatedAt"] = now_iso()
+    manifest.pop("error", None)
+    research.write_private_json(manifest_path, manifest)
+    try:
+        collection = research.collect(runtime, root, query, limit)
+        location = root / "collection"
+        sources = as_list(collection["sources"], "research sources")
+        as_map(manifest["dataset"], "dataset")["pairCount"] = len(sources)
+        artifacts: JsonMap = {
+            "collection": str(location), "sources": str(location / "sources.json"),
+            "citations": str(location / "citations.md"),
+        }
+        manifest["artifacts"] = artifacts
+        manifest["progress"] = {
+            "sources": len(sources),
+            "skipped": len(as_list(collection["skipped"], "skipped research candidates")),
+        }
+        research.write_private_json(manifest_path, manifest)
+        if not collection_only:
+            artifacts.update(index_research_collection(root, runtime))
+        manifest["status"] = "succeeded"
+    except (Exception, KeyboardInterrupt) as exc:
+        manifest["status"] = "failed"
+        manifest["error"] = str(exc) if isinstance(exc, research.ResearchError) else type(exc).__name__
+        raise
+    finally:
+        manifest["updatedAt"] = now_iso()
+        research.write_private_json(manifest_path, manifest)
+    return manifest
+
+
+def index_research_collection(root: pathlib.Path, runtime: str) -> JsonMap:
+    research.check_index_models(runtime)
+    index = root / "index"
+    manifest_path = index / "run.json"
+    database_path = index / "archive.sqlite3"
+    if index.is_symlink() or manifest_path.is_symlink() or database_path.is_symlink():
+        raise PluginError("Research index paths must remain inside the run directory.", 2)
+    if manifest_path.is_file():
+        manifest = load_manifest(manifest_path)
+        expected = {"runManifest": str(manifest_path), "outputDirectory": str(index), "database": str(database_path)}
+        if manifest.get("local") != expected or as_map(manifest["dataset"], "index dataset")["path"] != str(root / "collection" / "sources"):
+            raise PluginError("The saved research index plan points outside this run.", 2)
+        settings = as_map(manifest["settings"], "research index settings")
+        if settings.get("storageTier") != "safe-content" or settings.get("mereRunCommand") != runtime:
+            raise PluginError("The saved research index options changed after planning.", 2)
+    else:
+        parser = argparse.ArgumentParser(add_help=False)
+        add_index_args(parser)
+        args = normalize_args(parser.parse_args([
+            "--source", str(root / "collection" / "sources"), "--output-dir", str(index),
+            "--database", str(database_path), "--mere-run-command", runtime,
+            "--storage-tier", "safe-content", "--no-continue-on-error",
+        ]))
+        manifest = index_manifest(args)
+        research.write_private_json(manifest_path, manifest)
+    if manifest.get("status") != "succeeded" or not database_path.is_file():
+        execute_index(manifest_path, manifest)
+    return {"database": str(database_path), "indexReceipt": str(manifest_path)}
+
+
 def search_database(
     database_path: pathlib.Path,
     query: str,
@@ -675,7 +803,7 @@ def search_database(
 ) -> JsonMap:
     if not database_path.is_file():
         raise PluginError(f"archive database doesn't exist: {database_path}", 2)
-    connection = database.connect(database_path)
+    connection = database.connect_readonly(database_path)
     try:
         index_metadata = database.metadata(connection)
         dimensions = int(index_metadata["embedding_dimensions"])
@@ -734,7 +862,7 @@ def search_database(
 
 def command_search(args: argparse.Namespace) -> int:
     if args.output is not None and args.database.is_file():
-        connection = database.connect(args.database)
+        connection = database.connect_readonly(args.database)
         try:
             source_root = database.metadata(connection).get("source_root")
         finally:
@@ -748,6 +876,47 @@ def command_search(args: argparse.Namespace) -> int:
         args.replacement,
         args.mere_run_command,
     )
+    if args.output is not None:
+        write_json(args.output, payload)
+    print_json(payload)
+    return 0
+
+
+def command_investigate(args: argparse.Namespace) -> int:
+    if args.output == args.database:
+        raise PluginError("--output must differ from the archive database", 2)
+    if args.diagnostics is not None and args.diagnostics in {args.database, args.output}:
+        raise PluginError("--diagnostics must differ from the database and output paths", 2)
+    if args.database.is_file():
+        connection = database.connect_readonly(args.database)
+        try:
+            source_root = database.metadata(connection).get("source_root")
+        finally:
+            connection.close()
+        for name in ("output", "diagnostics"):
+            path = getattr(args, name)
+            if path is not None and source_root is not None and is_within(path, pathlib.Path(source_root).expanduser().resolve()):
+                raise PluginError(f"--{name} must be outside the read-only source tree", 2)
+    config = pi_harness.InvestigationConfig(
+        database=args.database,
+        question=args.question,
+        model=args.model,
+        engine=args.engine,
+        max_searches=args.max_searches,
+        top=args.top,
+        context_size=args.context_size,
+        server_timeout_seconds=args.server_timeout,
+        pi_timeout_seconds=args.pi_timeout,
+        first_search_timeout_seconds=args.first_search_timeout,
+        search_timeout_seconds=args.search_timeout,
+        diagnostics=args.diagnostics,
+        mere_run_command=args.mere_run_command,
+        pi_command=args.pi_command,
+        replacement=args.replacement,
+    )
+    pi_harness.validate_config(config)
+    eprint(f"Investigating with {args.model}; the agent can run up to {args.max_searches} archive searches.")
+    payload = pi_harness.investigate(config)
     if args.output is not None:
         write_json(args.output, payload)
     print_json(payload)
@@ -848,7 +1017,12 @@ def add_index_args(parser: argparse.ArgumentParser) -> None:
 def normalize_args(args: argparse.Namespace) -> argparse.Namespace:
     if hasattr(args, "mere_run_command") and not args.mere_run_command:
         args.mere_run_command = os.environ.get("MERE_ARCHIVE_TOOLS_MERE_RUN") or DEFAULT_MERE_RUN
-    for name in ("source", "database", "output_dir", "run_manifest", "benchmark_manifest", "output"):
+        if getattr(args, "command", None) == "research" and args.mere_run_command == DEFAULT_MERE_RUN:
+            helper = pathlib.Path("/Applications/MereRun.app/Contents/Helpers/mere.run")
+            executable = os.environ.get("MERE_RUN_EXECUTABLE") or shutil.which(DEFAULT_MERE_RUN)
+            if executable or os.access(helper, os.X_OK):
+                args.mere_run_command = shlex.join([executable or str(helper)])
+    for name in ("source", "database", "output_dir", "run_manifest", "benchmark_manifest", "output", "diagnostics"):
         if hasattr(args, name) and getattr(args, name) is not None:
             setattr(args, name, getattr(args, name).expanduser().resolve())
     if hasattr(args, "run_id"):
@@ -920,6 +1094,37 @@ def build_parser() -> argparse.ArgumentParser:
     search.add_argument("--mere-run-command", default="")
     search.set_defaults(func=command_search)
 
+    investigate = sub.add_parser(
+        "investigate",
+        help="Answer a compound archive question with a bounded local Pi search loop.",
+    )
+    investigate.add_argument("--database", required=True, type=pathlib.Path)
+    investigate.add_argument("--question", required=True)
+    investigate.add_argument("--model", default=pi_harness.DEFAULT_MODEL)
+    investigate.add_argument("--engine", default=pi_harness.DEFAULT_ENGINE)
+    investigate.add_argument("--max-searches", type=int, default=4)
+    investigate.add_argument("--top", type=int, default=5)
+    investigate.add_argument("--context-size", type=int, default=16_384)
+    investigate.add_argument("--server-timeout", type=int, default=180)
+    investigate.add_argument("--pi-timeout", type=int, default=300)
+    investigate.add_argument("--first-search-timeout", type=int, default=60)
+    investigate.add_argument("--search-timeout", type=int, default=60)
+    investigate.add_argument("--diagnostics", type=pathlib.Path, help="Write content-free timing and memory observations.")
+    investigate.add_argument("--output", type=pathlib.Path)
+    investigate.add_argument("--replacement", default="[{label}]")
+    investigate.add_argument("--mere-run-command", default="")
+    investigate.add_argument("--pi-command", default=os.environ.get("MERE_ARCHIVE_TOOLS_PI", ""))
+    investigate.set_defaults(func=command_investigate)
+
+    web_research = sub.add_parser("research", help="Collect public web sources and build a local archive index.")
+    web_research.add_argument("--query", required=True, help="Search query sent to your configured SearXNG instance.")
+    web_research.add_argument("--output-dir", required=True, type=pathlib.Path, help="Path to a fresh run directory.")
+    web_research.add_argument("--limit", type=int, default=8, help="Maximum number of search results to consider.")
+    web_research.add_argument("--collection-only", action="store_true", help="Save sources and citations without indexing.")
+    web_research.add_argument("--dry-run", action="store_true", help="Save the plan without contacting services.")
+    web_research.add_argument("--mere-run-command", default="")
+    web_research.set_defaults(func=command_research)
+
     stats = sub.add_parser("stats", help="Report archive database statistics.")
     stats.add_argument("--database", required=True, type=pathlib.Path)
     stats.set_defaults(func=command_stats)
@@ -958,9 +1163,19 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = normalize_args(args)
         return int(args.func(args))
-    except (PluginError, benchmark.BenchmarkError, InferenceError, extractors.ExtractionError, ValueError) as exc:
+    except (
+        PluginError,
+        benchmark.BenchmarkError,
+        InferenceError,
+        extractors.ExtractionError,
+        pi_harness.InvestigationError,
+        research.ResearchError,
+        ValueError,
+    ) as exc:
         eprint(f"Error: {exc}")
-        return exc.exit_code if isinstance(exc, PluginError) else 1
+        if isinstance(exc, (PluginError, pi_harness.InvestigationError)):
+            return exc.exit_code
+        return 1
     except KeyboardInterrupt:
         eprint("Interrupted.")
         return 130

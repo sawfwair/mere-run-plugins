@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from jsonschema import Draft202012Validator
 
-from mere_archive_tools import benchmark, cli, extractors
+from mere_archive_tools import benchmark, cli, extractors, pi_harness, runtime
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 
@@ -71,6 +71,14 @@ def invoke(arguments: list[str]) -> tuple[int, dict[str, object], str]:
 
 
 class MereArchiveToolsCLITests(unittest.TestCase):
+    def test_common_identifier_reduction_catches_classifier_misses(self) -> None:
+        source = "Contact dana@example.com or 800-555-0199; backup: (902) 555-0142."
+        reduced = runtime.reduce_common_identifiers(source, "[{label}]")
+        self.assertEqual(
+            reduced,
+            "Contact [private_email] or [private_phone]; backup: [private_phone].",
+        )
+
     def test_manifest_has_required_commands_and_security_contract(self) -> None:
         manifest = cli.plugin_manifest()
         names = {command["name"] for command in manifest["commands"]}
@@ -83,12 +91,80 @@ class MereArchiveToolsCLITests(unittest.TestCase):
             "cleanup",
             "index",
             "search",
+            "investigate",
             "stats",
             "benchmark",
         }
         self.assertTrue(required.issubset(names))
         self.assertIn("pii-reduction", manifest["capabilities"])
+        self.assertIn("bounded-investigation", manifest["capabilities"])
         self.assertEqual(manifest["security"]["createsPaidResources"], False)
+
+    def test_investigation_contract_rejects_unsupported_citations(self) -> None:
+        payload: dict[str, object] = {
+            "contractVersion": pi_harness.INVESTIGATION_CONTRACT,
+            "answer": "The invoice supports the repair date.",
+            "claims": [
+                {
+                    "id": "claim-1",
+                    "statement": "The repair occurred on June 3.",
+                    "status": "supported",
+                    "sources": ["Maintenance/repair.pdf"],
+                }
+            ],
+        }
+        pi_harness.validate_model_result(payload, {"Maintenance/repair.pdf"})
+        with self.assertRaisesRegex(pi_harness.InvestigationError, "weren't returned"):
+            pi_harness.validate_model_result(payload, {"Finance/invoice.pdf"})
+
+    def test_investigation_parser_accepts_fenced_json(self) -> None:
+        payload = pi_harness.parse_json_output(
+            '```json\n{"contractVersion":"mere.run/archive-investigation.v1","answer":"A","claims":[]}\n```'
+        )
+        self.assertEqual(payload["answer"], "A")
+
+    def test_investigate_command_uses_bounded_defaults(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            database_path = pathlib.Path(temporary) / "archive.sqlite3"
+            cli.database.connect(database_path).close()
+            result: dict[str, object] = {
+                "contractVersion": pi_harness.INVESTIGATION_CONTRACT,
+                "question": "Which repair is covered?",
+                "piiReductionApplied": True,
+                "model": pi_harness.DEFAULT_MODEL,
+                "answer": "The evidence is unresolved.",
+                "claims": [
+                    {
+                        "id": "claim-1",
+                        "statement": "Warranty coverage isn't established.",
+                        "status": "unresolved",
+                        "sources": [],
+                    }
+                ],
+                "searches": [{"sequence": 1, "query": "repair warranty", "resultPaths": []}],
+                "unresolvedClaims": ["Warranty coverage isn't established."],
+                "limits": {"maxSearches": 4, "resultsPerSearch": 5},
+                "attempts": 1,
+            }
+            with patch.object(pi_harness, "investigate", return_value=result) as investigate:
+                exit_code, payload, diagnostic = invoke(
+                    [
+                        "investigate",
+                        "--database",
+                        str(database_path),
+                        "--question",
+                        "Which repair is covered?",
+                        "--mere-run-command",
+                        sys.executable,
+                    ]
+                )
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(payload, result)
+            self.assertIn("up to 4 archive searches", diagnostic)
+            config = investigate.call_args.args[0]
+            self.assertEqual(config.max_searches, 4)
+            self.assertEqual(config.top, 5)
+            self.assertEqual(config.model, pi_harness.DEFAULT_MODEL)
 
     def test_plan_defaults_to_safe_content_and_rejects_source_writes(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -474,6 +550,37 @@ class MereArchiveToolsCLITests(unittest.TestCase):
             self.assertTrue((source / "Incoming/2026/bridge-crane-inspection.txt").is_file())
             phase_name, _, exact = benchmark.detect_phase(manifest, source)
             self.assertEqual((phase_name, exact), ("mutated", True))
+
+    def test_benchmark_prepares_connected_harbourline_archive(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            output = pathlib.Path(temporary) / "harbourline"
+            exit_code, payload, _ = invoke(
+                [
+                    "benchmark",
+                    "prepare",
+                    "--dataset",
+                    benchmark.HARBOURLINE_DATASET_ID,
+                    "--output-dir",
+                    str(output),
+                ]
+            )
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(payload["dataset"]["id"], benchmark.HARBOURLINE_DATASET_ID)
+            self.assertGreaterEqual(payload["sourceFiles"], 55)
+            self.assertEqual(payload["queries"], 30)
+            manifest_path = output / "benchmark.json"
+            manifest = benchmark.load_manifest(manifest_path)
+            manifest_schema = json.loads(
+                (REPO_ROOT / "contracts/archive-benchmark.v1.schema.json").read_text()
+            )
+            self.assertEqual(list(Draft202012Validator(manifest_schema).iter_errors(manifest)), [])
+            source = benchmark.source_root(manifest_path, manifest)
+            phase_name, _, exact = benchmark.detect_phase(manifest, source)
+            self.assertEqual((phase_name, exact), ("baseline", True))
+            self.assertEqual(
+                (source / "Finance/Accounts Payable/Northshore Refrigeration/2024/INV-8841.pdf").read_bytes(),
+                (source / "Old Backups/Email Attachments/2024/INV-8841-copy.pdf").read_bytes(),
+            )
 
     def test_benchmark_evaluates_custody_privacy_deduplication_and_mutation(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
