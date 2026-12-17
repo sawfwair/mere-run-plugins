@@ -75,6 +75,8 @@ files = [
   "packages/mere-frontier-handoff/src",
   "benchmarks/ate-v0/score.py",
   "benchmarks/ate-v0/test_cases.py",
+  "benchmarks/website-after-hours-v0/benchmark.py",
+  "benchmarks/website-after-hours-v0/test_benchmark.py",
   "benchmarks/computer-use-v0/run.py",
   "benchmarks/computer-use-v0/test_run.py",
   "packages/mere-archive-tools/src",
