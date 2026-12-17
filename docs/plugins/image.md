@@ -1,10 +1,15 @@
 # Reviewed Image
 
-On Apple Silicon, install the signed `mere-image` plugin with mere.run 0.79.0 or later.
+Reviewed Image can be run from source on Apple Silicon with mere.run 0.79.0 or later.
+The signed catalog release is pending publication of the workflow-tools bundle.
 Review NVIDIA’s non-commercial research and evaluation terms before accepting the Q6 download.
 
+From a checkout of this repository, install the source package in a virtual environment.
+
 ```bash
-mere.run plugin install mere-image --yes
+python3 -m venv .venv-reviewed-image
+source .venv-reviewed-image/bin/activate
+python -m pip install ./packages/mere-workflow-tools
 mere.run model pull image-nemotron-labs-30b-a3b-q6 --accept-model-license
 mere.run model pull vision-chat-inkling-2-mini
 mere-image "A red enamel kettle on a blue camping stove"
@@ -12,7 +17,7 @@ mere-image "A red enamel kettle on a blue camping stove"
 
 The default Nemotron checkpoint uses 6-bit routed experts and 8-bit dense projections. To use Q8, pull `image-nemotron-labs-30b-a3b-q8` with the same license flag and set `model` to that ID in the configuration below.
 
-The plugin uses the installed native runtime and managed model IDs. It needs no Python setup.
+The plugin uses the installed native runtime and managed model IDs.
 For a custom installation, save overrides in `~/.config/mere-image-compose/defaults.json`
 (or under `$XDG_CONFIG_HOME`).
 Each field is optional. The runtime field takes an executable path.
