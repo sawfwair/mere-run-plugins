@@ -1,8 +1,96 @@
 {
   "contractVersion": "mere.run/plugin-catalog.v1",
-  "updatedAt": "2026-08-10T00:00:00Z",
+  "updatedAt": "2026-11-21T22:25:11Z",
   "defaultChannel": "main",
   "plugins": [
+    {
+      "id": "mere-frontier-handoff",
+      "name": "Frontier Handoff",
+      "description": "Run bounded chat or agent tasks with a user-authenticated Claude Code or Codex CLI and retain a local result receipt.",
+      "repo": "https://github.com/sawfwair/mere-run-plugins",
+      "package": "mere-frontier-handoff",
+      "subdirectory": "packages/mere-frontier-handoff",
+      "entrypoint": "mere-frontier-handoff",
+      "capabilities": ["frontier-handoff", "structured-proposal", "local-agent", "durable-receipt"],
+      "channels": {
+        "main": {
+          "manager": "pipx",
+          "ref": "main",
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-frontier-handoff",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-frontier-handoff/0.1.0-1/release.json"
+          }
+        }
+      }
+    },
+    {
+      "id": "mere-firecrawl-local",
+      "name": "Firecrawl Local",
+      "description": "Read public web pages as Markdown through a separately installed Firecrawl Local instance.",
+      "repo": "https://github.com/sawfwair/mere-run-plugins",
+      "package": "mere-firecrawl-local",
+      "subdirectory": "packages/mere-firecrawl-local",
+      "entrypoint": "mere-firecrawl-local",
+      "capabilities": ["web-scrape", "markdown", "pi-tool"],
+      "channels": {
+        "main": {
+          "manager": "pipx",
+          "ref": "main",
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-firecrawl-local",
+          "setup": true,
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-firecrawl-local/0.1.2-3/release.json"
+          }
+        }
+      }
+    },
+    {
+      "id": "mere-searxng-search",
+      "name": "SearXNG Search",
+      "description": "Install and manage a local SearXNG instance, then search the web with JSON results.",
+      "repo": "https://github.com/sawfwair/mere-run-plugins",
+      "package": "mere-searxng-search",
+      "subdirectory": "packages/mere-searxng-search",
+      "entrypoint": "mere-searxng-search",
+      "capabilities": ["web-search", "searxng", "json-results", "local-instance", "container-management"],
+      "channels": {
+        "main": {
+          "manager": "pipx",
+          "ref": "main",
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-searxng-search",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-searxng-search/0.1.1-1/release.json"
+          }
+        }
+      }
+    },
+    {
+      "id": "mere-computer-use",
+      "name": "Computer Use",
+      "description": "Operate one selected macOS window with a local mere.run vision model and the MIT Cua Driver CLI.",
+      "repo": "https://github.com/sawfwair/mere-run-plugins",
+      "package": "mere-computer-use",
+      "subdirectory": "packages/mere-computer-use",
+      "entrypoint": "mere-computer-use",
+      "capabilities": [
+        "computer-use",
+        "window-scoped",
+        "vision-agent",
+        "accessibility",
+        "local-artifact-custody"
+      ],
+      "channels": {
+        "main": {
+          "manager": "pipx",
+          "ref": "main",
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-computer-use",
+          "setup": true,
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-computer-use/0.1.1-1/release.json"
+          }
+        }
+      }
+    },
     {
       "id": "mere-identity-tools",
       "name": "Identity Tools",
@@ -23,7 +111,10 @@
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-workflow-tools/0.8.0-9/release.json"
+          }
         }
       }
     },
@@ -47,7 +138,10 @@
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-geo-tools"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-geo-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-geo-tools/0.2.0-1/envelope.json"
+          }
         }
       }
     },
@@ -70,7 +164,37 @@
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-runpod"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-runpod",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-runpod/0.1.0-1/release.json"
+          }
+        }
+      }
+    },
+    {
+      "id": "mere-terminal-bench",
+      "name": "Terminal-Bench",
+      "description": "Run pinned, resource-bounded Terminal-Bench evaluations against local mere.run text models.",
+      "repo": "https://github.com/sawfwair/mere-run-plugins",
+      "package": "mere-terminal-bench",
+      "subdirectory": "packages/mere-terminal-bench",
+      "entrypoint": "mere-terminal-bench",
+      "capabilities": [
+        "local-evaluation",
+        "terminal-bench",
+        "harbor",
+        "docker",
+        "matched-model-comparison",
+        "durable-run-manifest"
+      ],
+      "channels": {
+        "main": {
+          "manager": "pipx",
+          "ref": "main",
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-terminal-bench",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-terminal-bench/0.1.0-1/envelope.json"
+          }
         }
       }
     },
@@ -93,7 +217,10 @@
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-image-tools"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-image-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-image-tools/0.1.0-1/release.json"
+          }
         }
       }
     },
@@ -118,14 +245,53 @@
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-face-tools"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-face-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-face-tools/0.1.0-1/release.json"
+          }
+        }
+      }
+    },
+    {
+      "id": "mere-archive-tools",
+      "name": "Archive Tools",
+      "description": "Collect cited web sources or build, search, and investigate a local PII-reduced archive.",
+      "repo": "https://github.com/sawfwair/mere-run-plugins",
+      "package": "mere-archive-tools",
+      "subdirectory": "packages/mere-archive-tools",
+      "entrypoint": "mere-archive-tools",
+      "capabilities": [
+        "archive-index",
+        "shared-drive",
+        "document-conversion",
+        "captioning",
+        "ocr",
+        "pii-reduction",
+        "multimodal-embeddings",
+        "semantic-search",
+        "full-text-search",
+        "bounded-investigation",
+        "pi-agent",
+        "sqlite",
+        "deduplication",
+        "archive-benchmark",
+        "web-research"
+      ],
+      "channels": {
+        "main": {
+          "manager": "pipx",
+          "ref": "main",
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-archive-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-archive-tools/0.2.0-3/release.json"
+          }
         }
       }
     },
     {
       "id": "mere-vfx-tools",
       "name": "VFX Tools",
-      "description": "Run local shot-oriented VFX workflows for roto, mattes, tracking, motion, native depth and geometry, and verified TripoSR or reconstruction-only InstantMesh meshes.",
+      "description": "Run local VFX workflows for roto, mattes, tracking, motion, depth, native meshes, IDOL Gaussian splats, and World camera handoffs.",
       "repo": "https://github.com/sawfwair/mere-run-plugins",
       "package": "mere-vfx-tools",
       "subdirectory": "packages/mere-vfx-tools",
@@ -170,13 +336,18 @@
         "ply",
         "glb",
         "3dgs-initialization",
-        "mesh"
+        "mesh",
+        "gaussian-splat",
+        "world-handoff"
       ],
       "channels": {
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-vfx-tools"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-vfx-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-vfx-tools/0.4.0-3/envelope.json"
+          }
         }
       }
     },
@@ -212,7 +383,63 @@
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-animatic-tools"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-animatic-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-animatic-tools/0.2.0-1/release.json"
+          }
+        }
+      }
+    },
+    {
+      "id": "mere-film-tools",
+      "name": "Film Studio",
+      "description": "Turn one idea into a governed local short-film production with a Pi producer-director, crash-safe specialist agents, multi-take local media selection, regional retakes, editable timelines, captions and mastering, explicit human review, and verified delivery.",
+      "repo": "https://github.com/sawfwair/mere-run-plugins",
+      "package": "mere-film-tools",
+      "subdirectory": "packages/mere-film-tools",
+      "entrypoint": "mere-film-tools",
+      "capabilities": [
+        "film",
+        "short-film",
+        "pi-agent",
+        "multi-agent",
+        "creative-brief",
+        "screenplay",
+        "shot-planning",
+        "character-continuity",
+        "image",
+        "video",
+        "speech",
+        "sound-effects",
+        "transcription",
+        "music",
+        "assembly",
+        "generated-media-inspection",
+        "multi-take-selection",
+        "regional-retake",
+        "editable-timeline",
+        "captions",
+        "loudness-mastering",
+        "model-readiness",
+        "usage-policy-gates",
+        "delivery-stills",
+        "human-review-package",
+        "human-review-decision",
+        "crash-recovery",
+        "review",
+        "delivery",
+        "animatic-handoff",
+        "resumable",
+        "provenance"
+      ],
+      "channels": {
+        "main": {
+          "manager": "pipx",
+          "ref": "main",
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-film-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-film-tools/0.2.0-2/envelope.json"
+          }
         }
       }
     },
@@ -240,7 +467,10 @@
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-shotgrid-tools"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-shotgrid-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-shotgrid-tools/0.1.0-1/release.json"
+          }
         }
       }
     },
@@ -266,36 +496,48 @@
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-perform"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-perform",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-perform/0.1.0-1/envelope.json"
+          }
         }
       }
     },
     {
       "id": "mere-doc-tools",
       "name": "Document Tools",
-      "description": "OCR local documents and remove PII with native mere.run models.",
+      "description": "Convert documents to Markdown with local AnyDoc, or OCR and redact PII with native mere.run models.",
       "repo": "https://github.com/sawfwair/mere-run-plugins",
       "package": "mere-workflow-tools",
       "subdirectory": "packages/mere-workflow-tools",
       "entrypoint": "mere-doc-tools",
       "capabilities": [
         "documents",
+        "document-conversion",
+        "markdown",
+        "anydoc",
         "ocr",
         "pii-redaction",
-        "privacy"
+        "privacy",
+        "structured-extraction",
+        "classification",
+        "graph-node-provider-v1"
       ],
       "channels": {
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-workflow-tools/0.8.0-9/release.json"
+          }
         }
       }
     },
     {
       "id": "mere-media-scrub",
       "name": "Media Scrub",
-      "description": "Batch OCR media frames and redact extracted sensitive text locally.",
+      "description": "Redact extracted text or review and cover sensitive areas in still images and frame folders.",
       "repo": "https://github.com/sawfwair/mere-run-plugins",
       "package": "mere-workflow-tools",
       "subdirectory": "packages/mere-workflow-tools",
@@ -304,20 +546,24 @@
         "media",
         "ocr",
         "pii-redaction",
-        "privacy"
+        "privacy",
+        "visual-redaction"
       ],
       "channels": {
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-workflow-tools/0.8.0-9/release.json"
+          }
         }
       }
     },
     {
       "id": "mere-dataset-tools",
       "name": "Dataset Tools",
-      "description": "Prepare LoRA datasets with mere.run captions, OCR sidecars, and contact sheets.",
+      "description": "Prepare image datasets, train local text LoRAs, and compare adapters against the base model on held-out cases.",
       "repo": "https://github.com/sawfwair/mere-run-plugins",
       "package": "mere-workflow-tools",
       "subdirectory": "packages/mere-workflow-tools",
@@ -326,20 +572,25 @@
         "dataset",
         "captioning",
         "ocr",
-        "lora"
+        "lora",
+        "text-lora-training",
+        "text-lora-evaluation"
       ],
       "channels": {
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-workflow-tools/0.8.0-9/release.json"
+          }
         }
       }
     },
     {
       "id": "mere-transcript-tools",
       "name": "Transcript Tools",
-      "description": "Transcribe local audio and optionally remove PII with mere.run.",
+      "description": "Transcribe local recordings in batches, label speakers, and export timed captions with optional redaction.",
       "repo": "https://github.com/sawfwair/mere-run-plugins",
       "package": "mere-workflow-tools",
       "subdirectory": "packages/mere-workflow-tools",
@@ -347,6 +598,8 @@
       "capabilities": [
         "speech",
         "transcription",
+        "speaker-diarization",
+        "subtitles",
         "pii-redaction",
         "privacy"
       ],
@@ -354,7 +607,38 @@
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-workflow-tools/0.8.0-9/release.json"
+          }
+        }
+      }
+    },
+    {
+      "id": "mere-audio-post",
+      "name": "Audio Post",
+      "description": "Clean dialogue, separate stems, deliver MIDI and Foley, and report loudness for local recordings and clips.",
+      "repo": "https://github.com/sawfwair/mere-run-plugins",
+      "package": "mere-workflow-tools",
+      "subdirectory": "packages/mere-workflow-tools",
+      "entrypoint": "mere-audio-post",
+      "capabilities": [
+        "audio",
+        "denoise",
+        "dereverb",
+        "stem-separation",
+        "midi",
+        "foley",
+        "loudness"
+      ],
+      "channels": {
+        "main": {
+          "manager": "pipx",
+          "ref": "main",
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-workflow-tools/0.8.0-9/release.json"
+          }
         }
       }
     },
@@ -376,7 +660,10 @@
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-workflow-tools/0.8.0-9/release.json"
+          }
         }
       }
     },
@@ -397,7 +684,10 @@
         "main": {
           "manager": "pipx",
           "ref": "main",
-          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools"
+          "spec": "git+https://github.com/sawfwair/mere-run-plugins.git@main#subdirectory=packages/mere-workflow-tools",
+          "bundles": {
+            "macos-arm64": "https://mere.run/releases/plugins/mere-workflow-tools/0.8.0-9/release.json"
+          }
         }
       }
     }

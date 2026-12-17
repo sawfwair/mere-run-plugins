@@ -29,6 +29,21 @@ The gate:
 - installs every package;
 - smoke-tests manifests and planned workflows from installed executables.
 
+On Python 3.10+, the normal package installation must include AnyDoc without
+extras. The gate performs real CSV, RTF, and DOCX conversions with artifact-hash
+checks, then tests document graph catalog/preflight/execution conformance. A scanned-PDF
+case verifies that hosted OCR remains disabled. Python 3.9 runs the base
+package and mocked boundary tests without installing AnyDoc.
+
+## Model benchmark
+
+To evaluate tool selection, arguments, clarification, and bounded fixture
+outcomes with local inference, follow the
+[ATE benchmark guide](/guide/ate-benchmark). It covers all 240 cases, an
+eight-case smoke run, checkpoint resume, and the first model baseline. The
+repository's fixture tests validate the scorer and expected decisions; they do
+not run model inference or qualify a model for release.
+
 ## Docs gate
 
 Run:

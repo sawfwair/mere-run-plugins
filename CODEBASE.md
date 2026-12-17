@@ -11,6 +11,9 @@ Key paths:
 - `catalog/plugins.v1.json`: public install catalog.
 - `packages/mere-runpod/`: RunPod remote runner. Paid-resource paths must plan
   first and clean up by default.
+- `packages/mere-terminal-bench/`: pinned Harbor and Terminal-Bench orchestration
+  for matched local text-model comparisons. It consumes an existing Docker
+  context and must never create or resize one.
 - `packages/mere-image-tools/`: local image helpers around existing `mere.run`
   vision commands.
 - `packages/mere-face-tools/`: local face-library indexing, search, and review
@@ -21,6 +24,8 @@ Key paths:
   and native `mere.run` hazard/embedding handoffs. It consumes graph contracts
   from `mere-workflow-tools`; the reverse dependency is forbidden.
 - `packages/mere-animatic-tools/`: local Animatic production helpers.
+- `packages/mere-film-tools/`: Pi film-studio harness, governed creative state,
+  local media execution, review, rerolls, and delivery proof.
 - `packages/mere-shotgrid-tools/`: ShotGrid / Flow Production Tracking publish
   and task-pull bridge.
 - `packages/mere-perform/`: local realtime performance plans and stage UI.

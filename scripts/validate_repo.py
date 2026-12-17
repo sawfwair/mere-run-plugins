@@ -124,6 +124,32 @@ def validate_eval_recipes() -> None:
             fail(f"{path}: public eval recipe must not contain workstation paths")
 
 
+def validate_terminal_bench_recipes() -> None:
+    schema = contract_schema("terminal-bench-recipe.v1.schema.json")
+    paths = sorted((ROOT / "benchmark-recipes").glob("*.json"))
+    if not paths:
+        fail("benchmark-recipes: Terminal-Bench recipe is missing")
+    for path in paths:
+        recipe = load_json(path)
+        validate_schema(path, schema, recipe)
+        packaged_path = (
+            ROOT
+            / "packages"
+            / "mere-terminal-bench"
+            / "src"
+            / "mere_terminal_bench"
+            / "recipes"
+            / path.name
+        )
+        if not packaged_path.is_file():
+            fail(f"{packaged_path}: bundled Terminal-Bench recipe is missing")
+        if load_json(packaged_path) != recipe:
+            fail(f"{packaged_path}: bundled Terminal-Bench recipe does not match {path}")
+        dataset = as_map(recipe["dataset"], f"{path}: dataset")
+        if dataset["taskCount"] != 89:
+            fail(f"{path}: Terminal-Bench 2.1 must contain 89 tasks")
+
+
 def validate_graph_templates() -> None:
     root = ROOT / "graph-templates"
     catalog_path = root / "catalog.v1.json"
@@ -194,9 +220,16 @@ def validate_catalog() -> None:
 def plugin_env() -> dict[str, str]:
     env = dict(**os.environ)
     package_paths = [
+        ROOT / "packages" / "mere-firecrawl-local" / "src",
+        ROOT / "packages" / "mere-searxng-search" / "src",
+        ROOT / "packages" / "mere-frontier-handoff" / "src",
+        ROOT / "packages" / "mere-computer-use" / "src",
+        ROOT / "packages" / "mere-archive-tools" / "src",
         ROOT / "packages" / "mere-runpod" / "src",
+        ROOT / "packages" / "mere-terminal-bench" / "src",
         ROOT / "packages" / "mere-image-tools" / "src",
         ROOT / "packages" / "mere-face-tools" / "src",
+        ROOT / "packages" / "mere-film-tools" / "src",
         ROOT / "packages" / "mere-workflow-tools" / "src",
         ROOT / "packages" / "mere-geo-tools" / "src",
         ROOT / "packages" / "mere-animatic-tools" / "src",
@@ -243,6 +276,27 @@ def validate_plugin_manifest(module: str, executable: str, required_commands: se
 
 def validate_plugin_manifests() -> None:
     validate_plugin_manifest(
+        "mere_firecrawl_local", "mere-firecrawl-local",
+        {"manifest", "doctor", "setup", "scrape", "pi-extension", "pi"},
+    )
+    validate_plugin_manifest(
+        "mere_searxng_search", "mere-web-search",
+        {"manifest", "doctor", "search", "plan", "run", "resume", "cleanup", "instance"},
+    )
+    validate_plugin_manifest(
+        "mere_frontier_handoff", "mere-frontier-handoff",
+        {"manifest", "doctor", "plan", "run", "resume", "cleanup"},
+    )
+    validate_plugin_manifest(
+        "mere_computer_use", "mere-computer-use",
+        {"manifest", "doctor", "windows", "plan", "run", "resume", "cleanup"},
+    )
+    validate_plugin_manifest(
+        "mere_archive_tools",
+        "mere-archive-tools",
+        {"manifest", "doctor", "plan", "run", "resume", "cleanup", "index", "search", "research", "stats"},
+    )
+    validate_plugin_manifest(
         "mere_geo_tools",
         "mere-geo-tools",
         {"manifest", "doctor", "prepare", "inspect", "compare", "graph"},
@@ -253,6 +307,11 @@ def validate_plugin_manifests() -> None:
         {"manifest", "doctor", "volume", "plan", "run", "resume", "cleanup"},
     )
     validate_plugin_manifest(
+        "mere_terminal_bench",
+        "mere-terminal-bench",
+        {"manifest", "doctor", "plan", "run", "resume", "report", "cleanup"},
+    )
+    validate_plugin_manifest(
         "mere_image_tools",
         "mere-image-tools",
         {"manifest", "doctor", "plan", "run", "resume", "cleanup", "knockout"},
@@ -261,6 +320,14 @@ def validate_plugin_manifests() -> None:
         "mere_face_tools",
         "mere-face-tools",
         {"manifest", "doctor", "plan", "run", "resume", "cleanup", "index", "search"},
+    )
+    validate_plugin_manifest(
+        "mere_film_tools",
+        "mere-film-tools",
+        {
+            "manifest", "doctor", "plan", "run", "resume", "cleanup", "status", "brief",
+            "approve", "configure", "delegate", "review", "review-decision", "reroll", "retake", "export-timeline", "agent",
+        },
     )
     validate_plugin_manifest(
         "mere_animatic_tools",
@@ -313,6 +380,7 @@ def validate_plugin_manifests() -> None:
             "multiview-geometry",
             "image-to-3d",
             "multiview-image-to-3d",
+            "world-handoff",
         },
     )
     workflow_tools = [
@@ -320,18 +388,33 @@ def validate_plugin_manifests() -> None:
         ("mere_workflow_tools.media_cli", "mere-media-scrub", "scrub"),
         ("mere_workflow_tools.dataset_cli", "mere-dataset-tools", "caption"),
         ("mere_workflow_tools.transcript_cli", "mere-transcript-tools", "transcribe"),
+        ("mere_workflow_tools.audio_post_cli", "mere-audio-post", "process"),
         ("mere_workflow_tools.image_compose_cli", "mere-image-compose", "generate"),
         ("mere_workflow_tools.batch_cli", "mere-batch-runner", "run-jobs"),
     ]
     for module, executable, one_shot in workflow_tools:
-        validate_plugin_manifest(
-            module,
-            executable,
-            {"manifest", "doctor", "plan", "run", "resume", "cleanup", one_shot},
-        )
+        commands = {"manifest", "doctor", "plan", "run", "resume", "cleanup", one_shot}
+        if executable == "mere-dataset-tools":
+            commands.add("text-lora")
+        validate_plugin_manifest(module, executable, commands)
 
 
 def validate_graph_provider() -> None:
+    doc_result = subprocess.run(
+        [sys.executable, "-m", "mere_workflow_tools.doc_cli", "graph", "catalog", "--json"],
+        cwd=ROOT, env=plugin_env(), text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
+    )
+    doc_catalog = as_map(json.loads(doc_result.stdout), "mere-doc-tools graph catalog")
+    validate_schema(pathlib.Path("mere-doc-tools graph catalog"), contract_schema("graph-node-provider.v1.schema.json"), doc_catalog)
+    if doc_catalog["provider_id"] != "mere-doc-tools":
+        fail("document graph provider reported the wrong provider id")
+    doc_nodes = as_list(doc_catalog["nodes"], "document graph nodes")
+    if {as_map(node, "document graph node")["kind"] for node in doc_nodes} != {"document.convert", "document.extract"}:
+        fail("document graph provider must expose document.convert and document.extract")
+    invocation_path = ROOT / "examples/documents/convert.invocation.json"
+    validate_schema(invocation_path, contract_schema("graph-node-invocation.v1.schema.json"), load_json(invocation_path))
+
     result = subprocess.run(
         [sys.executable, "-m", "mere_workflow_tools.dataset_cli", "graph", "catalog", "--json"],
         cwd=ROOT,
@@ -424,6 +507,74 @@ def validate_runpod_plan() -> None:
             fail("style recipe command should sample against image-klein-9b")
 
 
+def validate_terminal_bench_plan() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        output = pathlib.Path(tmp) / "run"
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "mere_terminal_bench",
+                "plan",
+                "--output",
+                str(output),
+                "--run-id",
+                "validate-terminal-bench",
+                "--docker-context",
+                "validation-context",
+            ],
+            cwd=ROOT,
+            env=plugin_env(),
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=True,
+        )
+        manifest = as_map(json.loads(result.stdout), "mere-terminal-bench plan")
+        validate_schema(
+            pathlib.Path("mere-terminal-bench plan"),
+            contract_schema("run-manifest.v1.schema.json"),
+            manifest,
+        )
+        runtime = as_map(manifest["runtime"], "mere-terminal-bench runtime")
+        if runtime["createsDockerRuntime"] is not False:
+            fail("mere-terminal-bench must not create a Docker runtime")
+        if runtime["maximumAdditionalStorageBytes"] != 64 * 1024**3:
+            fail("mere-terminal-bench must record the 64 GiB default storage limit")
+        dataset = as_map(manifest["dataset"], "mere-terminal-bench dataset")
+        if dataset["pairCount"] != 89:
+            fail("mere-terminal-bench must plan all 89 tasks by default")
+        if dataset["sha256"] != "sha256:7d7bdc1cbedad549fc1140404bd4dc45e5fd0ea7c4186773687d177ad3a0699a":
+            fail("mere-terminal-bench plan has the wrong dataset pin")
+        report_result = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "mere_terminal_bench",
+                "report",
+                str(output / "run.json"),
+            ],
+            cwd=ROOT,
+            env=plugin_env(),
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=True,
+        )
+        report = as_map(json.loads(report_result.stdout), "mere-terminal-bench report")
+        validate_schema(
+            pathlib.Path("mere-terminal-bench report"),
+            contract_schema("terminal-bench-report.v1.schema.json"),
+            report,
+        )
+        bundle_path = output / "artifact-bundle.json"
+        validate_schema(
+            bundle_path,
+            contract_schema("artifact-bundle.v1.schema.json"),
+            load_json(bundle_path),
+        )
+
+
 def validate_image_tools_plan() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp)
@@ -510,6 +661,125 @@ def validate_face_tools_plan() -> None:
             fail("face-tools plan should write run.json")
 
 
+def validate_archive_tools_plan() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp)
+        source = root / "shared"
+        source.mkdir()
+        (source / "proposal.txt").write_text("Halifax installation proposal")
+        database = root / "archive.sqlite3"
+        output = root / "archive-index"
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "mere_archive_tools",
+                "plan",
+                "--source",
+                str(source),
+                "--database",
+                str(database),
+                "--output-dir",
+                str(output),
+                "--run-id",
+                "validate-archive-index",
+                "--mere-run-command",
+                "fake-mere-run",
+            ],
+            cwd=ROOT,
+            env=plugin_env(),
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=True,
+        )
+        manifest = json.loads(result.stdout)
+        validate_schema(
+            pathlib.Path("mere-archive-tools plan"),
+            contract_schema("run-manifest.v1.schema.json"),
+            manifest,
+        )
+        if manifest["status"] != "planned":
+            fail("archive-tools plan manifest should have planned status")
+        if manifest["settings"]["storageTier"] != "safe-content":
+            fail("archive-tools plan should default to safe-content")
+        if manifest["privacy"]["piiReduction"] != "required-before-persistence":
+            fail("archive-tools plan must require PII reduction before persistence")
+        if manifest["tool"]["sourceAccess"] != "read-only":
+            fail("archive-tools plan must record read-only source access")
+        if manifest["dataset"]["pairCount"] != 1:
+            fail("archive-tools plan should count supported source files")
+        if not (output / "run.json").is_file():
+            fail("archive-tools plan should write run.json")
+        research_root = pathlib.Path(tmp) / "research"
+        research_plan = subprocess.run(
+            [sys.executable, "-m", "mere_archive_tools", "research", "--query", "Flood maps",
+             "--output-dir", str(research_root), "--dry-run", "--mere-run-command", "fake-mere-run"],
+            cwd=ROOT, env=plugin_env(), text=True, capture_output=True, check=True,
+        )
+        receipt = json.loads(research_plan.stdout)
+        validate_schema(
+            pathlib.Path("mere-archive-tools research plan"), contract_schema("run-manifest.v1.schema.json"), receipt,
+        )
+        if receipt["status"] != "planned" or set(research_root.iterdir()) != {research_root / "run.json"}:
+            fail("archive-tools research dry run must only write the plan")
+
+
+def validate_film_tools_plan() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp) / "film"
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "mere_film_tools",
+                "plan",
+                "--idea",
+                "A lighthouse keeper receives a signal from a vanished ship.",
+                "--title",
+                "The Last Signal",
+                "--output-dir",
+                str(root),
+                "--run-id",
+                "validate-film-tools",
+                "--duration",
+                "30",
+                "--audience",
+                "adult science-fiction viewers",
+                "--genre",
+                "science-fiction drama",
+                "--tone",
+                "tense then hopeful",
+                "--rating",
+                "PG",
+                "--platform",
+                "web",
+                "--usage",
+                "noncommercial",
+                "--reference",
+                "restrained maritime chamber drama",
+            ],
+            cwd=ROOT,
+            env=plugin_env(),
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=True,
+        )
+        payload = as_map(json.loads(result.stdout), "mere-film-tools plan")
+        status = as_map(payload["status"], "mere-film-tools status")
+        if status["phase"] != "intake" or status["nextGate"] != "brief":
+            fail("film-tools plan must hold at the brief gate")
+        if as_list(status["openQuestions"], "film open questions"):
+            fail("film-tools complete plan should not retain open brief questions")
+        project_path = root / "film-project.json"
+        brief_path = root / "brief.json"
+        validate_schema(project_path, contract_schema("film-project.v1.schema.json"), load_json(project_path))
+        validate_schema(brief_path, contract_schema("film-brief.v1.schema.json"), load_json(brief_path))
+        if not (root / "run.json").is_file():
+            fail("film-tools plan should write run.json")
+
+
 def validate_workflow_tools_plans() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp)
@@ -530,34 +800,56 @@ def validate_workflow_tools_plans() -> None:
                 "mere_workflow_tools.doc_cli",
                 "mere-doc-tools",
                 ["plan", "--input", str(image), "--output-dir", str(root / "doc")],
+                "mere.run",
+            ),
+            (
+                "mere_workflow_tools.doc_cli",
+                "mere-doc-tools",
+                [
+                    "plan", "--extractor", "anydoc", "--no-redact",
+                    "--input", str(ROOT / "examples/documents/report.csv"),
+                    "--output-dir", str(root / "markdown"),
+                ],
+                "anydoc",
             ),
             (
                 "mere_workflow_tools.media_cli",
                 "mere-media-scrub",
                 ["plan", "--input", str(frames), "--output-dir", str(root / "media")],
+                "mere.run",
             ),
             (
                 "mere_workflow_tools.dataset_cli",
                 "mere-dataset-tools",
                 ["plan", "--input", str(frames), "--output-dir", str(root / "dataset"), "--trigger-token", "STYLE"],
+                "mere.run",
             ),
             (
                 "mere_workflow_tools.transcript_cli",
                 "mere-transcript-tools",
                 ["plan", "--input", str(audio), "--output-dir", str(root / "transcript")],
+                "mere.run",
+            ),
+            (
+                "mere_workflow_tools.audio_post_cli",
+                "mere-audio-post",
+                ["plan", "--input", str(audio), "--output-dir", str(root / "audio-post")],
+                "mere.run",
             ),
             (
                 "mere_workflow_tools.image_compose_cli",
                 "mere-image-compose",
                 ["plan", "--prompt", "a local image", "--output-dir", str(root / "image")],
+                "mere.run",
             ),
             (
                 "mere_workflow_tools.batch_cli",
                 "mere-batch-runner",
                 ["plan", "--jobs", str(jobs), "--output-dir", str(root / "batch")],
+                "mere.run",
             ),
         ]
-        for module, executable, args in cases:
+        for module, executable, args, backend in cases:
             result = subprocess.run(
                 [
                     sys.executable,
@@ -582,8 +874,8 @@ def validate_workflow_tools_plans() -> None:
                 fail(f"{executable} plan reported plugin {manifest['plugin']['name']}")
             if manifest["status"] != "planned":
                 fail(f"{executable} plan manifest should have status planned")
-            if manifest["tool"]["backend"] != "mere.run":
-                fail(f"{executable} plan should call mere.run")
+            if manifest["tool"]["backend"] != backend:
+                fail(f"{executable} plan should use {backend}")
             if not pathlib.Path(manifest["local"]["runManifest"]).is_file():
                 fail(f"{executable} plan should write run manifest")
 
@@ -826,17 +1118,43 @@ def validate_volume_dry_run() -> None:
         fail("volume ensure --dry-run should include the planned data center")
 
 
+def validate_frontier_handoff_plan() -> None:
+    request_path = ROOT / "examples" / "frontier-handoff" / "request.json"
+    validate_schema(request_path, contract_schema("frontier-handoff-request.v1.schema.json"), load_json(request_path))
+    with tempfile.TemporaryDirectory(prefix="mere-frontier-plan-") as directory:
+        output = pathlib.Path(directory) / "run"
+        process = subprocess.run(
+            [sys.executable, "-m", "mere_frontier_handoff", "plan", "--request", str(request_path),
+             "--output", str(output), "--run-id", "validation"],
+            cwd=ROOT, env=plugin_env(), text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
+        )
+        manifest = as_map(json.loads(process.stdout), "frontier handoff plan")
+        validate_schema(output / "run.json", contract_schema("frontier-handoff-run.v1.schema.json"), manifest)
+        if manifest["status"] != "planned" or (output / "result.json").exists():
+            fail("frontier handoff plan executed a model or did not remain planned")
+        if "Summarize three options" in (output / "run.json").read_text():
+            fail("frontier handoff run manifest disclosed the request prompt")
+
+
 def main() -> int:
     validate_contracts()
     validate_catalog()
+    bundle_example = ROOT / "examples/plugin-bundles/document-tools.manifest.json"
+    validate_schema(bundle_example, contract_schema("plugin-bundle.v1.schema.json"), load_json(bundle_example))
     validate_recipes()
     validate_eval_recipes()
+    validate_terminal_bench_recipes()
     validate_graph_templates()
     validate_plugin_manifests()
+    validate_frontier_handoff_plan()
     validate_graph_provider()
     validate_runpod_plan()
+    validate_terminal_bench_plan()
     validate_image_tools_plan()
     validate_face_tools_plan()
+    validate_archive_tools_plan()
+    validate_film_tools_plan()
     validate_workflow_tools_plans()
     validate_animatic_tools_plan()
     validate_shotgrid_tools_plan()
