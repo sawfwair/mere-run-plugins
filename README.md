@@ -46,7 +46,7 @@ For task-specific installation and first-run instructions, see the
 
 ## Choose a plugin
 
-The catalog contains 21 companion executables:
+The catalog contains 24 companion executables:
 
 | Task | Plugin |
 | --- | --- |
@@ -71,6 +71,7 @@ The catalog contains 21 companion executables:
 | Prepare image-caption datasets | [Dataset Tools](https://plugins-docs.mere.run/plugins/dataset-tools) |
 | Transcribe and reduce sensitive text | [Transcript Tools](https://plugins-docs.mere.run/plugins/transcript-tools) |
 | Clean dialogue, separate stems, or measure audio loudness | [Audio Post](https://plugins-docs.mere.run/plugins/audio-post) |
+| Generate and blind-review images | [Reviewed Image](https://plugins-docs.mere.run/plugins/image) |
 | Generate images with references or adapters | [Image Compose](https://plugins-docs.mere.run/plugins/image-compose) |
 | Run resumable local command batches | [Batch Runner](https://plugins-docs.mere.run/plugins/batch-runner) |
 
