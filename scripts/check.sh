@@ -50,6 +50,8 @@ fi
 "$PYTHON" -m coverage report
 "$PYTHON" -m unittest discover -s benchmarks/ate-v0 -p 'test_*.py'
 "$PYTHON" -m unittest discover -s benchmarks/computer-use-v0 -p 'test_*.py'
+"$PYTHON" -m unittest discover -s benchmarks/website-after-hours-v0 -p 'test_*.py'
+"$PYTHON" benchmarks/website-after-hours-v0/benchmark.py validate
 "$PYTHON" scripts/check_structure.py
 "$PYTHON" scripts/validate_repo.py
 "$PYTHON" scripts/check_plugin_bundles.py
@@ -363,7 +365,7 @@ result = subprocess.run(
     check=True,
 )
 archive_benchmark_result = json.loads(result.stdout)
-if archive_benchmark_result["sourceFiles"] != 18:
+if archive_benchmark_result["sourceFiles"] != 22:
     raise SystemExit("installed archive-tools benchmark generated the wrong file count")
 
 animatic_cli = pathlib.Path(sys.executable).with_name("mere-animatic-tools")

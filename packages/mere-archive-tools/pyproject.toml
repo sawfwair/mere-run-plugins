@@ -28,6 +28,7 @@ mere_archive_tools = [
   "THIRD_PARTY_NOTICES.txt",
   "benchmarks/*.json",
   "benchmarks/harbourline/*.png",
+  "benchmarks/assets/krea2/*.png",
   "resources/pi/package.json",
   "resources/pi/extensions/*.ts",
   "resources/pi/lib/*.ts",
