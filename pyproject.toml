@@ -2,6 +2,8 @@
 target-version = "py39"
 line-length = 120
 src = [
+  "packages/mere-firecrawl-local/src",
+  "packages/mere-searxng-search/src",
   "packages/mere-computer-use/src",
   "packages/mere-frontier-handoff/src",
   "packages/mere-archive-tools/src",
@@ -49,6 +51,8 @@ pretty = true
 warn_unreachable = true
 explicit_package_bases = true
 mypy_path = [
+  "packages/mere-firecrawl-local/src",
+  "packages/mere-searxng-search/src",
   "packages/mere-computer-use/src",
   "packages/mere-frontier-handoff/src",
   "packages/mere-archive-tools/src",
@@ -65,6 +69,8 @@ mypy_path = [
   "packages/mere-geo-tools/src",
 ]
 files = [
+  "packages/mere-firecrawl-local/src",
+  "packages/mere-searxng-search/src",
   "packages/mere-computer-use/src",
   "packages/mere-frontier-handoff/src",
   "benchmarks/ate-v0/score.py",
@@ -107,6 +113,8 @@ ignore_missing_imports = true
 
 [tool.coverage.run]
 source = [
+  "packages/mere-firecrawl-local/src/mere_firecrawl_local",
+  "packages/mere-searxng-search/src/mere_searxng_search",
   "packages/mere-computer-use/src/mere_computer_use",
   "packages/mere-frontier-handoff/src/mere_frontier_handoff",
   "packages/mere-archive-tools/src/mere_archive_tools",

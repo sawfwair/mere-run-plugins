@@ -26,10 +26,11 @@ source-checkout binary.
 ## Tool map
 
 - `mere-doc-tools`: local AnyDoc Markdown conversion or `mere.run vision ocr`, plus optional `mere.run text anonymize`
-- `mere-media-scrub`: OCR/redaction over image folders or single frames
+- `mere-media-scrub`: OCR and text redaction, plus offline visual review and PNG export for still images and frame folders
 - `mere-dataset-tools`: `mere.run vision caption`, optional OCR sidecars, and a contact sheet
 - `mere-transcript-tools`: `mere.run speech transcribe` plus optional PII redaction
 - `mere-image-compose`: `mere.run image generate` with ref image and LoRA flags recorded
+  and portable graph nodes for cropping, masking, compositing, and small-area inpainting
 - `mere-batch-runner`: JSONL batch runner for explicit `mere.run` argv lists
 
 Every command supports:
@@ -144,3 +145,7 @@ If you bundle or redistribute dependencies, preserve their applicable license
 and copyright notices. The packaged notices cover these reviewed components;
 they aren't a complete inventory of transitive dependency licenses. Review the
 resolved dependency versions before redistribution.
+
+Use `mere-dataset-tools text-lora` to prepare three text splits, train a native
+adapter, and compare it with the base model on held-out behavior. See the
+[Dataset Tools guide](https://plugins-docs.mere.run/plugins/dataset-tools#train-a-text-lora).

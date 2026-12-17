@@ -220,6 +220,8 @@ def validate_catalog() -> None:
 def plugin_env() -> dict[str, str]:
     env = dict(**os.environ)
     package_paths = [
+        ROOT / "packages" / "mere-firecrawl-local" / "src",
+        ROOT / "packages" / "mere-searxng-search" / "src",
         ROOT / "packages" / "mere-frontier-handoff" / "src",
         ROOT / "packages" / "mere-computer-use" / "src",
         ROOT / "packages" / "mere-archive-tools" / "src",
@@ -274,6 +276,14 @@ def validate_plugin_manifest(module: str, executable: str, required_commands: se
 
 def validate_plugin_manifests() -> None:
     validate_plugin_manifest(
+        "mere_firecrawl_local", "mere-firecrawl-local",
+        {"manifest", "doctor", "setup", "scrape", "pi-extension", "pi"},
+    )
+    validate_plugin_manifest(
+        "mere_searxng_search", "mere-web-search",
+        {"manifest", "doctor", "search", "plan", "run", "resume", "cleanup", "instance"},
+    )
+    validate_plugin_manifest(
         "mere_frontier_handoff", "mere-frontier-handoff",
         {"manifest", "doctor", "plan", "run", "resume", "cleanup"},
     )
@@ -284,7 +294,7 @@ def validate_plugin_manifests() -> None:
     validate_plugin_manifest(
         "mere_archive_tools",
         "mere-archive-tools",
-        {"manifest", "doctor", "plan", "run", "resume", "cleanup", "index", "search", "stats"},
+        {"manifest", "doctor", "plan", "run", "resume", "cleanup", "index", "search", "research", "stats"},
     )
     validate_plugin_manifest(
         "mere_geo_tools",
@@ -316,7 +326,7 @@ def validate_plugin_manifests() -> None:
         "mere-film-tools",
         {
             "manifest", "doctor", "plan", "run", "resume", "cleanup", "status", "brief",
-            "approve", "configure", "delegate", "review", "review-decision", "reroll", "agent",
+            "approve", "configure", "delegate", "review", "review-decision", "reroll", "retake", "export-timeline", "agent",
         },
     )
     validate_plugin_manifest(
@@ -370,6 +380,7 @@ def validate_plugin_manifests() -> None:
             "multiview-geometry",
             "image-to-3d",
             "multiview-image-to-3d",
+            "world-handoff",
         },
     )
     workflow_tools = [
@@ -377,15 +388,15 @@ def validate_plugin_manifests() -> None:
         ("mere_workflow_tools.media_cli", "mere-media-scrub", "scrub"),
         ("mere_workflow_tools.dataset_cli", "mere-dataset-tools", "caption"),
         ("mere_workflow_tools.transcript_cli", "mere-transcript-tools", "transcribe"),
+        ("mere_workflow_tools.audio_post_cli", "mere-audio-post", "process"),
         ("mere_workflow_tools.image_compose_cli", "mere-image-compose", "generate"),
         ("mere_workflow_tools.batch_cli", "mere-batch-runner", "run-jobs"),
     ]
     for module, executable, one_shot in workflow_tools:
-        validate_plugin_manifest(
-            module,
-            executable,
-            {"manifest", "doctor", "plan", "run", "resume", "cleanup", one_shot},
-        )
+        commands = {"manifest", "doctor", "plan", "run", "resume", "cleanup", one_shot}
+        if executable == "mere-dataset-tools":
+            commands.add("text-lora")
+        validate_plugin_manifest(module, executable, commands)
 
 
 def validate_graph_provider() -> None:
@@ -399,8 +410,8 @@ def validate_graph_provider() -> None:
     if doc_catalog["provider_id"] != "mere-doc-tools":
         fail("document graph provider reported the wrong provider id")
     doc_nodes = as_list(doc_catalog["nodes"], "document graph nodes")
-    if len(doc_nodes) != 1 or as_map(doc_nodes[0], "document graph node")["kind"] != "document.convert":
-        fail("document graph provider must expose document.convert")
+    if {as_map(node, "document graph node")["kind"] for node in doc_nodes} != {"document.convert", "document.extract"}:
+        fail("document graph provider must expose document.convert and document.extract")
     invocation_path = ROOT / "examples/documents/convert.invocation.json"
     validate_schema(invocation_path, contract_schema("graph-node-invocation.v1.schema.json"), load_json(invocation_path))
 
@@ -700,6 +711,18 @@ def validate_archive_tools_plan() -> None:
             fail("archive-tools plan should count supported source files")
         if not (output / "run.json").is_file():
             fail("archive-tools plan should write run.json")
+        research_root = pathlib.Path(tmp) / "research"
+        research_plan = subprocess.run(
+            [sys.executable, "-m", "mere_archive_tools", "research", "--query", "Flood maps",
+             "--output-dir", str(research_root), "--dry-run", "--mere-run-command", "fake-mere-run"],
+            cwd=ROOT, env=plugin_env(), text=True, capture_output=True, check=True,
+        )
+        receipt = json.loads(research_plan.stdout)
+        validate_schema(
+            pathlib.Path("mere-archive-tools research plan"), contract_schema("run-manifest.v1.schema.json"), receipt,
+        )
+        if receipt["status"] != "planned" or set(research_root.iterdir()) != {research_root / "run.json"}:
+            fail("archive-tools research dry run must only write the plan")
 
 
 def validate_film_tools_plan() -> None:
@@ -805,6 +828,12 @@ def validate_workflow_tools_plans() -> None:
                 "mere_workflow_tools.transcript_cli",
                 "mere-transcript-tools",
                 ["plan", "--input", str(audio), "--output-dir", str(root / "transcript")],
+                "mere.run",
+            ),
+            (
+                "mere_workflow_tools.audio_post_cli",
+                "mere-audio-post",
+                ["plan", "--input", str(audio), "--output-dir", str(root / "audio-post")],
                 "mere.run",
             ),
             (

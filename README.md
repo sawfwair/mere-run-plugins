@@ -46,16 +46,18 @@ For task-specific installation and first-run instructions, see the
 
 ## Choose a plugin
 
-The catalog contains 20 companion executables:
+The catalog contains 21 companion executables:
 
 | Task | Plugin |
 | --- | --- |
 | Analyze geospatial data | [Geospatial Tools](https://plugins-docs.mere.run/plugins/geo-tools) |
 | Index and search faces in a photo library | [Face Tools](https://plugins-docs.mere.run/plugins/face-tools) |
-| Index and search a shared drive | [Archive Tools](https://plugins-docs.mere.run/plugins/archive-tools) |
+| Index a shared drive or collect cited web sources | [Archive Tools](https://plugins-docs.mere.run/plugins/archive-tools) |
 | Create visual-effects shot artifacts | [VFX Tools](https://plugins-docs.mere.run/plugins/vfx-tools) |
 | Operate a selected macOS window locally | [Computer Use](https://plugins-docs.mere.run/plugins/computer-use) |
 | Hand off bounded chat or agent work | [Frontier Handoff](https://plugins-docs.mere.run/plugins/frontier-handoff) |
+| Read a public page as Markdown | [Firecrawl Local](https://plugins-docs.mere.run/plugins/firecrawl-local) |
+| Install local SearXNG and search the web | [SearXNG Search](https://plugins-docs.mere.run/plugins/searxng-search) |
 | Remove a still-image background | [Image Tools](https://plugins-docs.mere.run/plugins/image-tools) |
 | Produce animatic assets | [Animatic Tools](https://plugins-docs.mere.run/plugins/animatic-tools) |
 | Produce a governed short film | [Film Studio](https://plugins-docs.mere.run/plugins/film-tools) |
@@ -68,6 +70,7 @@ The catalog contains 20 companion executables:
 | Remove sensitive text from media frames | [Media Scrub](https://plugins-docs.mere.run/plugins/media-scrub) |
 | Prepare image-caption datasets | [Dataset Tools](https://plugins-docs.mere.run/plugins/dataset-tools) |
 | Transcribe and reduce sensitive text | [Transcript Tools](https://plugins-docs.mere.run/plugins/transcript-tools) |
+| Clean dialogue, separate stems, or measure audio loudness | [Audio Post](https://plugins-docs.mere.run/plugins/audio-post) |
 | Generate images with references or adapters | [Image Compose](https://plugins-docs.mere.run/plugins/image-compose) |
 | Run resumable local command batches | [Batch Runner](https://plugins-docs.mere.run/plugins/batch-runner) |
 
