@@ -74,10 +74,14 @@ mere-archive-tools benchmark evaluate \
   --output ./archive-benchmark-safe-report.json
 ```
 
-The generated Mere Archive Gauntlet includes 18 files, office documents,
-images, exact duplicates, fake PII canaries, and 16 retrieval questions. Use
-`benchmark mutate` to apply a controlled rename, edit, deletion, and addition,
-then reindex the same database to test incremental behavior.
+The generated Mere Archive Gauntlet includes 22 files, office documents,
+images, exact duplicates, fake PII canaries, and 20 retrieval questions. Six
+PNG files cover optical character recognition, image captioning, and visual
+retrieval. Four photorealistic facilities images were generated locally with
+Krea 2 Turbo. Their exact prompts, seeds, settings, and hashes are included in
+the benchmark provenance. Use `benchmark mutate` to apply a controlled rename,
+edit, deletion, and addition. Then reindex the same database to test
+incremental behavior.
 
 For a connected business scenario, pass `--dataset
 harbourline-operations-archive`. That benchmark creates 58 fictional records
